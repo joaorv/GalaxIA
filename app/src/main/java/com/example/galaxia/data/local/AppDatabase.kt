@@ -5,10 +5,12 @@ import android.content.Context
 /**
  * Provedor de acesso centralizado aos recursos de armazenamento local do GalaxIA.
  */
-class AppDatabase private constructor(private val context: Context) {
+class AppDatabase private constructor(
+    private val favorites: FavoritesDataSource
+) {
 
     fun favoritesDataSource(): FavoritesDataSource {
-        return FavoritesLocalDataSource.getInstance(context)
+        return favorites
     }
 
     @Deprecated("Utilize favoritesDataSource()", ReplaceWith("favoritesDataSource()"))
@@ -22,7 +24,7 @@ class AppDatabase private constructor(private val context: Context) {
 
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
-                val instance = AppDatabase(context.applicationContext)
+                val instance = AppDatabase(FavoritesLocalDataSource.getInstance(context.applicationContext))
                 INSTANCE = instance
                 instance
             }

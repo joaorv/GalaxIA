@@ -18,16 +18,6 @@ interface ApiService {
     suspend fun getApodList(
         @Query("per_page") perPage: Int = 10,
         @Query("page") page: Int = 1,
-        @Query("api_key") apiKey: String = BuildConfig.NASA_API_KEY
-    ): List<ApodResponse>
-
-    /**
-     * Mesma listagem, mas com acesso aos cabeçalhos (X-WP-Total traz o total de APODs publicados).
-     */
-    @GET("apod-basic")
-    suspend fun getApodList(
-        @Query("per_page") perPage: Int = 10,
-        @Query("page") page: Int = 1,
         @Query("thumbs") thumbs: Boolean = true,
         @Query("api_key") apiKey: String = BuildConfig.NASA_API_KEY
     ): List<ApodResponse>

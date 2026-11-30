@@ -1,7 +1,6 @@
 package com.example.galaxia.ui.favorites
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -473,11 +472,7 @@ private fun FavoriteCard(
                     )
                 }
 
-                val externalUrl = if (favorite.itemType == FavoriteType.APOD.name) {
-                    favorite.extraUrl
-                } else {
-                    favorite.officialNasaUrl.takeIf { it.isNotBlank() }
-                }
+                val externalUrl = favorite.officialNasaUrl.takeIf { it.isNotBlank() }
 
                 externalUrl?.let { targetUrl ->
                     IconButton(
@@ -489,11 +484,7 @@ private fun FavoriteCard(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                            contentDescription = if (favorite.itemType == FavoriteType.APOD.name) {
-                                "Abrir original em HD"
-                            } else {
-                                "Acessar fonte original"
-                            },
+                            contentDescription = "Abrir fonte original",
                             tint = GalaxiaCyan,
                             modifier = Modifier.size(22.dp)
                         )
@@ -540,7 +531,7 @@ private fun EmptyFavoritesState(selectedFilter: FavoriteType?) {
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Toque no ícone de coração em qualquer foto no Feed ou no Histórico para salvá-la aqui para acesso rápido.",
+                text = "Toque no ícone de coração em qualquer conteúdo no Feed, Notícias, Histórico ou Pesquisa para salvá-lo aqui.",
                 color = GalaxiaGray,
                 fontSize = 15.sp,
                 lineHeight = 22.sp,

@@ -2,6 +2,7 @@ package com.example.galaxia.data.local
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,19 +27,19 @@ class SharedPreferencesApiKeyStorage(context: Context) : ApiKeyStorage {
     override fun getCustomKey(): String? = prefs.getString(KEY_CUSTOM_API_KEY, null)
 
     override fun setCustomKey(key: String?) {
-        val editor = prefs.edit()
-        if (key.isNullOrBlank()) {
-            editor.remove(KEY_CUSTOM_API_KEY)
-        } else {
-            editor.putString(KEY_CUSTOM_API_KEY, key)
+        prefs.edit {
+            if (key.isNullOrBlank()) {
+                remove(KEY_CUSTOM_API_KEY)
+            } else {
+                putString(KEY_CUSTOM_API_KEY, key)
+            }
         }
-        editor.apply()
     }
 
     override fun isPromptDismissed(): Boolean = prefs.getBoolean(KEY_PROMPT_DISMISSED, false)
 
     override fun setPromptDismissed(dismissed: Boolean) {
-        prefs.edit().putBoolean(KEY_PROMPT_DISMISSED, dismissed).apply()
+        prefs.edit { putBoolean(KEY_PROMPT_DISMISSED, dismissed) }
     }
 
     private companion object {

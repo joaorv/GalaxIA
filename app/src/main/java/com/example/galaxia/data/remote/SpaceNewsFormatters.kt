@@ -63,7 +63,7 @@ object SpaceNewsFormatters {
             summary = effectiveSummary,
             fullDescription = effectiveFull,
             date = normalizeIsoDate(dto.date),
-            imageUrl = imageUrl?.takeIf { it.isNotBlank() && !isVideoUrl(it) },
+            imageUrl = imageUrl?.takeIf { it.isNotBlank() && !isVideoUrl(it) }?.let(::upgradeToHttps),
             sourceUrl = link,
             authorOrCredit = author ?: "NASA Science",
             subtitleTag = "Artigo Oficial NASA",
@@ -216,7 +216,7 @@ object SpaceNewsFormatters {
             summary = truncateSummary(cleanDesc),
             fullDescription = cleanDesc,
             date = dateIso,
-            imageUrl = previewUrl,
+            imageUrl = upgradeToHttps(previewUrl),
             sourceUrl = "https://images.nasa.gov/details/$nasaId",
             authorOrCredit = credit,
             metadataChips = chips,
@@ -379,6 +379,15 @@ object SpaceNewsFormatters {
         return match?.groupValues?.getOrNull(1)?.takeIf { it.isNotBlank() }
     }
 
+    fun upgradeToHttps(url: String): String {
+        val trimmed = url.trim()
+        return if (trimmed.startsWith("http://", ignoreCase = true)) {
+            "https://" + trimmed.substring(7)
+        } else {
+            trimmed
+        }
+    }
+
     fun selectBestNasaVideoUrl(assetHrefs: List<String>): String? {
         val mp4Candidates = assetHrefs
             .map { it.trim() }
@@ -394,12 +403,7 @@ object SpaceNewsFormatters {
             ?: mp4Candidates.firstOrNull { it.contains("~large.mp4", ignoreCase = true) }
             ?: mp4Candidates.first()
 
-        val upgraded = if (preferred.startsWith("http://", ignoreCase = true)) {
-            "https://" + preferred.removePrefix("http://").removePrefix("HTTP://")
-        } else {
-            preferred
-        }
-        return upgraded.replace(" ", "%20")
+        return upgradeToHttps(preferred).replace(" ", "%20")
     }
 
     private fun donkiTypeTitle(messageType: String): String = when (messageType.uppercase()) {

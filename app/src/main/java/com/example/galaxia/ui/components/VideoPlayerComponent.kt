@@ -48,8 +48,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -66,6 +66,7 @@ import com.example.galaxia.data.model.ApodResponse
 import com.example.galaxia.ui.theme.GalaxiaBackground
 import com.example.galaxia.ui.theme.GalaxiaCardBackground
 import com.example.galaxia.ui.theme.GalaxiaCyan
+import com.example.galaxia.ui.theme.GalaxiaSurfaceElevated
 import com.example.galaxia.ui.theme.GalaxiaWhite
 
 /**
@@ -82,8 +83,8 @@ fun VideoMediaCard(
     mediaUrl: String,
     thumbnailUrl: String?,
     title: String?,
-    permalinkUrl: String? = null,
     modifier: Modifier = Modifier,
+    permalinkUrl: String? = null,
     contentScale: ContentScale = ContentScale.Crop
 ) {
     val uriHandler = LocalUriHandler.current
@@ -215,7 +216,7 @@ fun VideoMediaCard(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.OpenInNew,
                         contentDescription = "Abrir no site da NASA",
-                        tint = GalaxiaWhite,
+                        tint = Color.White,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -312,7 +313,7 @@ fun VideoMediaCard(
                                     uriHandler.openUri("https://www.youtube.com/watch?v=$ytId")
                                 } catch (_: Exception) {}
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF202330))
+                            colors = ButtonDefaults.buttonColors(containerColor = GalaxiaSurfaceElevated)
                         ) {
                             Text("Abrir no YouTube", color = GalaxiaWhite, fontSize = 12.sp)
                         }
@@ -320,7 +321,7 @@ fun VideoMediaCard(
 
                     Button(
                         onClick = { isPlaying = false },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF202330))
+                        colors = ButtonDefaults.buttonColors(containerColor = GalaxiaSurfaceElevated)
                     ) {
                         Text("Fechar", color = GalaxiaWhite, fontSize = 12.sp)
                     }
@@ -367,7 +368,7 @@ fun VideoMediaCard(
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Fechar reprodução de vídeo",
-                        tint = GalaxiaWhite,
+                        tint = Color.White,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -473,7 +474,7 @@ private fun YouTubeVideoPlayerContainer(
                         request: WebResourceRequest?,
                         errorResponse: WebResourceResponse?
                     ) {
-                        if (errorResponse?.statusCode in 400..599) {
+                        if (request?.isForMainFrame == true && errorResponse?.statusCode in 400..599) {
                             onError("O servidor do YouTube respondeu com um erro ao tentar reproduzir.")
                         }
                     }
@@ -674,7 +675,7 @@ private fun WebViewVideoContainer(
                         request: WebResourceRequest?,
                         errorResponse: WebResourceResponse?
                     ) {
-                        if (errorResponse?.statusCode in 400..599) {
+                        if (request?.isForMainFrame == true && errorResponse?.statusCode in 400..599) {
                             onError("O servidor respondeu com um erro ao tentar reproduzir.")
                         }
                     }

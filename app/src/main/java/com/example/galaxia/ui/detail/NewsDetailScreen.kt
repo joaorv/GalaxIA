@@ -33,6 +33,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.galaxia.ui.components.OptimizedAsyncImage
 import com.example.galaxia.ui.components.ScrollToTopButton
+import com.example.galaxia.ui.components.SkeletonBox
 import com.example.galaxia.ui.components.VideoMediaCard
 import com.example.galaxia.data.local.FavoriteEntity
 import com.example.galaxia.data.local.allImageUrls
@@ -85,6 +87,7 @@ fun NewsDetailScreen(
 ) {
     val uriHandler = LocalUriHandler.current
     val scrollState = rememberScrollState()
+    val showScrollToTop by remember { derivedStateOf { scrollState.value > 600 } }
     val coroutineScope = rememberCoroutineScope()
     val metrics = LocalUiMetrics.current
 
@@ -167,6 +170,7 @@ fun NewsDetailScreen(
                     val nasaMediaId = remember(item.extraUrl) {
                         SpaceNewsFormatters.extractNasaMediaDetailsId(item.extraUrl)
                     }
+                    var isResolvingVideo by remember(nasaMediaId) { mutableStateOf(nasaMediaId != null) }
 
                     LaunchedEffect(nasaMediaId) {
                         if (nasaMediaId != null) {
@@ -180,19 +184,30 @@ fun NewsDetailScreen(
                                 throw e
                             } catch (_: Exception) {
                                 // Mantém a URL da página oficial da NASA como fallback
+                            } finally {
+                                isResolvingVideo = false
                             }
                         }
                     }
 
-                    VideoMediaCard(
-                        mediaUrl = resolvedVideoUrl,
-                        thumbnailUrl = item.displayThumbnailUrl,
-                        title = item.title,
-                        permalinkUrl = item.officialNasaUrl,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(260.dp)
-                    )
+                    if (isResolvingVideo) {
+                        SkeletonBox(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(260.dp),
+                            shape = RoundedCornerShape(16.dp)
+                        )
+                    } else {
+                        VideoMediaCard(
+                            mediaUrl = resolvedVideoUrl,
+                            thumbnailUrl = item.displayThumbnailUrl,
+                            title = item.title,
+                            permalinkUrl = item.officialNasaUrl,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(260.dp)
+                        )
+                    }
                 } else if (item.mediaType == "image" && galleryImages.size > 1) {
                     val pagerState = rememberPagerState(
                         initialPage = initialImageIndex.coerceIn(0, galleryImages.lastIndex),
@@ -347,7 +362,7 @@ fun NewsDetailScreen(
             }
 
             ScrollToTopButton(
-                visible = scrollState.value > 600,
+                visible = showScrollToTop,
                 onClick = {
                     coroutineScope.launch { scrollState.animateScrollTo(0) }
                 },

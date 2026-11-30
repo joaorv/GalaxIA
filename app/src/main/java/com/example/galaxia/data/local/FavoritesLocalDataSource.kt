@@ -2,10 +2,12 @@ package com.example.galaxia.data.local
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,8 +30,25 @@ class FavoritesLocalDataSource private constructor(context: Context) : Favorites
     )
     private val gson = Gson()
     private val mutex = Mutex()
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var isLoaded = false
 
-    private val _favoritesFlow = MutableStateFlow<List<FavoriteEntity>>(loadFavoritesFromDisk())
+    private val _favoritesFlow = MutableStateFlow<List<FavoriteEntity>>(emptyList())
+
+    init {
+        ioScope.launch {
+            ensureLoaded()
+        }
+    }
+
+    private suspend fun ensureLoaded() {
+        mutex.withLock {
+            if (isLoaded) return
+            val loaded = withContext(Dispatchers.IO) { loadFavoritesFromDisk() }
+            _favoritesFlow.value = loaded
+            isLoaded = true
+        }
+    }
 
     private fun loadFavoritesFromDisk(): List<FavoriteEntity> {
         val json = prefs.getString(KEY_FAVORITES, null) ?: return emptyList()
@@ -45,9 +64,9 @@ class FavoritesLocalDataSource private constructor(context: Context) : Favorites
         withContext(Dispatchers.IO) {
             try {
                 val json = gson.toJson(list)
-                prefs.edit().putString(KEY_FAVORITES, json).apply()
+                prefs.edit { putString(KEY_FAVORITES, json) }
             } catch (_: Exception) {
-                // Silenciosamente tolera ou loga erro de serialização
+                // Silenciosamente tolera erro de serialização
             }
         }
     }
@@ -75,6 +94,7 @@ class FavoritesLocalDataSource private constructor(context: Context) : Favorites
     }
 
     override suspend fun insertFavorite(favorite: FavoriteEntity) {
+        ensureLoaded()
         mutex.withLock {
             val current = _favoritesFlow.value.toMutableList()
             current.removeAll { it.id == favorite.id }
@@ -89,6 +109,7 @@ class FavoritesLocalDataSource private constructor(context: Context) : Favorites
     }
 
     override suspend fun deleteFavoriteById(id: String) {
+        ensureLoaded()
         mutex.withLock {
             val current = _favoritesFlow.value.toMutableList()
             val changed = current.removeAll { it.id == id }

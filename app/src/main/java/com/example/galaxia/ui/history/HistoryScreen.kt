@@ -405,7 +405,7 @@ private fun HistoryCard(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Vídeo do dia (${apod.displayTitle})",
+                    text = apod.displayTitle,
                     color = Color.White,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier.padding(horizontal = 16.dp)
@@ -490,21 +490,20 @@ private fun HistoryCard(
                     )
                 }
 
-                apod.hdurl?.let { hdurl ->
+                val targetUrl = apod.officialNasaUrl
+                if (targetUrl.isNotBlank()) {
                     IconButton(
                         onClick = {
                             try {
-                                uriHandler.openUri(hdurl)
-                            } catch (_: Exception) {
-                                // Tratar se a URI falhar
-                            }
+                                uriHandler.openUri(targetUrl)
+                            } catch (_: Exception) {}
                         }
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                            contentDescription = "Abrir HD",
+                            contentDescription = "Abrir no site da NASA",
                             tint = GalaxiaCyan,
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(22.dp)
                         )
                     }
                 }

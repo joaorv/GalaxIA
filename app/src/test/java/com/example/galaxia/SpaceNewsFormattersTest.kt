@@ -330,4 +330,16 @@ class SpaceNewsFormattersTest {
         assertEquals("https://images.nasa.gov/details/GSFC_2026_VID", entity.extraUrl)
         assertEquals("https://img/thumb.jpg", entity.thumbnailUrl)
     }
+
+    @Test
+    fun upgradeToHttps_upgradesHttpUrlsAndPreservesHttps() {
+        assertEquals(
+            "https://images-assets.nasa.gov/image/PIA001/thumb.jpg",
+            SpaceNewsFormatters.upgradeToHttps("http://images-assets.nasa.gov/image/PIA001/thumb.jpg")
+        )
+        assertEquals(
+            "https://science.nasa.gov/media.jpg",
+            SpaceNewsFormatters.upgradeToHttps("https://science.nasa.gov/media.jpg")
+        )
+    }
 }

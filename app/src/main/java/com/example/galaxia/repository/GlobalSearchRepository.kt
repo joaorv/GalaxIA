@@ -34,17 +34,13 @@ class GlobalSearchRepository(
     private val nasaImagesApiService: NasaImagesApiService = RetrofitClient.nasaImagesApiService,
     private val donkiApiService: DonkiApiService = RetrofitClient.donkiApiService,
     private val eonetApiService: EonetApiService = RetrofitClient.eonetApiService,
-    private val apodSearchProvider: suspend (query: String, englishTerm: String) -> List<ApodResponse> = { q, term ->
-        ApodRepository().searchApods(
-            query = q,
-            page = 1,
-            searchTerm = term,
-            filter = SearchFilter.ALL,
-            perPage = APOD_MAX_ITEMS
-        ).items
-    },
+    private val apodSearchProvider: (suspend (query: String, englishTerm: String) -> List<ApodResponse>)? = null,
     private val translationService: TranslationService = AppTranslation.service
 ) : BaseRepository {
+
+    private val defaultApodRepository: ApodRepository by lazy {
+        ApodRepository(translationService = translationService)
+    }
 
     private data class TimedItems(val items: List<GlobalSearchItem>, val cachedAtMillis: Long)
     private data class CachedSearchEntry(val page: GlobalSearchPage, val cachedAtMillis: Long)
@@ -293,6 +289,7 @@ class GlobalSearchRepository(
             }
             ?.href
             ?.trim()
+            ?.let { SpaceNewsFormatters.upgradeToHttps(it) }
 
         val rawDesc = data.description?.takeIf { it.isNotBlank() }
             ?: data.description508?.takeIf { it.isNotBlank() }
@@ -319,7 +316,15 @@ class GlobalSearchRepository(
     }
 
     private suspend fun fetchApodMatches(query: String, englishTerm: String): List<GlobalSearchItem> {
-        return apodSearchProvider(query, englishTerm)
+        val items = apodSearchProvider?.invoke(query, englishTerm)
+            ?: defaultApodRepository.searchApods(
+                query = query,
+                page = 1,
+                searchTerm = englishTerm,
+                filter = SearchFilter.ALL,
+                perPage = APOD_MAX_ITEMS
+            ).items
+        return items
             .take(APOD_MAX_ITEMS)
             .map { apod ->
                 val isVideo = apod.mediaType == "video" ||

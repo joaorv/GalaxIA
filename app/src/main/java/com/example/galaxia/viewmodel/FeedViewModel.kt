@@ -199,7 +199,7 @@ class FeedViewModel(
         viewModelScope.launch {
             try {
                 favoriteRepository.removeFavoriteById(id)
-                _userMessage.emit("Foto removida dos favoritos")
+                _userMessage.emit("Item removido dos favoritos")
             } catch (e: Exception) {
                 Log.e("FeedViewModel", "Erro ao remover favorito por id: $id", e)
                 _userMessage.emit("Erro ao remover favorito")

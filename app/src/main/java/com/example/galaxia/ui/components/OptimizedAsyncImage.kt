@@ -3,20 +3,26 @@ package com.example.galaxia.ui.components
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BrokenImage
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.example.galaxia.ui.theme.GalaxiaGray
 import com.example.galaxia.ui.theme.GalaxiaSurfaceElevated
 
 /**
@@ -44,45 +50,17 @@ fun OptimizedAsyncImage(
     }
 
     if (validHighRes == null) {
-        // Apenas uma imagem (não HD ou fallback)
-        var imageState by remember(validLowRes) { mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty) }
-        val painter = rememberAsyncImagePainter(
-            model = ImageRequest.Builder(context)
-                .data(validLowRes)
-                .crossfade(true)
-                .build(),
-            onState = { imageState = it }
-        )
-        val imageModifier = if (imageState !is AsyncImagePainter.State.Success) {
-            modifier.shimmerEffect()
-        } else {
-            modifier.background(GalaxiaSurfaceElevated)
-        }
-        Image(
-            painter = painter,
+        SingleStageAsyncImage(
+            url = validLowRes!!,
             contentDescription = contentDescription,
-            modifier = imageModifier,
+            modifier = modifier,
             contentScale = contentScale
         )
     } else if (validLowRes == null) {
-        // Apenas imagem HD disponível
-        var imageState by remember(validHighRes) { mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty) }
-        val painter = rememberAsyncImagePainter(
-            model = ImageRequest.Builder(context)
-                .data(validHighRes)
-                .crossfade(true)
-                .build(),
-            onState = { imageState = it }
-        )
-        val imageModifier = if (imageState !is AsyncImagePainter.State.Success) {
-            modifier.shimmerEffect()
-        } else {
-            modifier.background(GalaxiaSurfaceElevated)
-        }
-        Image(
-            painter = painter,
+        SingleStageAsyncImage(
+            url = validHighRes,
             contentDescription = contentDescription,
-            modifier = imageModifier,
+            modifier = modifier,
             contentScale = contentScale
         )
     } else {
@@ -119,6 +97,13 @@ fun OptimizedAsyncImage(
 
         val isHighResSuccess = highResState is AsyncImagePainter.State.Success
         val isAnySuccess = isHighResSuccess || lowResState is AsyncImagePainter.State.Success
+        val isFinalError = lowResState is AsyncImagePainter.State.Error &&
+            highResState is AsyncImagePainter.State.Error
+
+        if (isFinalError) {
+            ImageErrorPlaceholder(modifier = modifier)
+            return
+        }
 
         val painterToDraw: Painter = when {
             isHighResSuccess -> highResPainter
@@ -137,6 +122,57 @@ fun OptimizedAsyncImage(
             contentDescription = contentDescription,
             modifier = imageModifier,
             contentScale = contentScale
+        )
+    }
+}
+
+@Composable
+private fun SingleStageAsyncImage(
+    url: String,
+    contentDescription: String?,
+    modifier: Modifier,
+    contentScale: ContentScale
+) {
+    val context = LocalContext.current
+    var imageState by remember(url) { mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty) }
+    val painter = rememberAsyncImagePainter(
+        model = ImageRequest.Builder(context)
+            .data(url)
+            .crossfade(true)
+            .build(),
+        onState = { imageState = it }
+    )
+
+    if (imageState is AsyncImagePainter.State.Error) {
+        ImageErrorPlaceholder(modifier = modifier)
+        return
+    }
+
+    val imageModifier = if (imageState is AsyncImagePainter.State.Loading || imageState is AsyncImagePainter.State.Empty) {
+        modifier.shimmerEffect()
+    } else {
+        modifier.background(GalaxiaSurfaceElevated)
+    }
+
+    Image(
+        painter = painter,
+        contentDescription = contentDescription,
+        modifier = imageModifier,
+        contentScale = contentScale
+    )
+}
+
+@Composable
+private fun ImageErrorPlaceholder(modifier: Modifier) {
+    Box(
+        modifier = modifier.background(GalaxiaSurfaceElevated),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Default.BrokenImage,
+            contentDescription = null,
+            tint = GalaxiaGray.copy(alpha = 0.45f),
+            modifier = Modifier.size(32.dp)
         )
     }
 }

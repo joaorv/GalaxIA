@@ -1,5 +1,7 @@
 package com.example.galaxia.ui.settings
 
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,10 +28,12 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.FormatSize
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.ViewAgenda
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -40,10 +44,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
+import com.example.galaxia.R
 import com.example.galaxia.data.local.AppCardSize
 import com.example.galaxia.data.local.AppFontSize
 import com.example.galaxia.data.local.AppThemeMode
@@ -74,6 +82,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier
 ) {
     val metrics = LocalUiMetrics.current
+    val context = LocalContext.current
 
     Surface(
         modifier = modifier.fillMaxSize(),
@@ -212,6 +221,19 @@ fun SettingsScreen(
                         NasaApiKeySettingsCard(
                             isUsingCustomApiKey = isUsingCustomApiKey,
                             onClick = onOpenApiKeyDialog
+                        )
+                    }
+
+                    // Categoria: Siga-nos
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SettingsSectionHeader(
+                            icon = Icons.Default.Groups,
+                            title = "SIGA-NOS"
+                        )
+
+                        FollowUsCard(
+                            members = TeamMembers,
+                            onMemberClick = { member -> openGithubProfile(context, member.githubUrl) }
                         )
                     }
                 }
@@ -646,4 +668,71 @@ private fun NasaApiKeySettingsCard(
             lineHeight = 18.sp
         )
     }
+}
+
+private data class TeamMember(
+    val name: String,
+    val githubUrl: String
+)
+
+private val TeamMembers = listOf(
+    TeamMember("João Victor", "https://github.com/joaorv"),
+    TeamMember("Gustavo André", "https://github.com/GustavoACVieira"),
+    TeamMember("Fernando Dias", "https://github.com/diaszxl9"),
+    TeamMember("Luís Gustavo", "https://github.com/LuisAraujo-5")
+)
+
+@Composable
+private fun FollowUsCard(
+    members: List<TeamMember>,
+    onMemberClick: (TeamMember) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(GalaxiaCardBackground)
+    ) {
+        members.forEachIndexed { index, member ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onMemberClick(member) }
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = member.name,
+                    color = GalaxiaWhite,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_github),
+                    contentDescription = "Abrir GitHub de ${member.name}",
+                    tint = GalaxiaWhite,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+
+            if (index < members.lastIndex) {
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    thickness = 1.dp,
+                    color = GalaxiaGray.copy(alpha = 0.18f)
+                )
+            }
+        }
+    }
+}
+
+private fun openGithubProfile(context: Context, url: String) {
+    val intent = Intent(Intent.ACTION_VIEW, url.toUri())
+    runCatching { context.startActivity(intent) }
 }

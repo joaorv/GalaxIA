@@ -95,6 +95,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -162,10 +163,10 @@ fun FeedScreen(
     val shouldShowApiKeyPrompt by apiKeyManager.shouldShowOnboardingPrompt.collectAsState()
     val isUsingCustomKey by apiKeyManager.isUsingCustomKey.collectAsState()
     val savedCustomKey by apiKeyManager.customApiKey.collectAsState()
-    var showApiKeyDialog by remember { mutableStateOf(false) }
+    var showApiKeyDialog by rememberSaveable { mutableStateOf(false) }
     var detailTarget by remember { mutableStateOf<DetailTarget?>(null) }
-    var showSearch by remember { mutableStateOf(false) }
-    var showSettings by remember { mutableStateOf(false) }
+    var showSearch by rememberSaveable { mutableStateOf(false) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     // Seta "voltar" do sistema fecha detalhe, configurações ou pesquisa antes de sair do app
